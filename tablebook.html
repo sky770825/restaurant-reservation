@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TableBook 小店訂位</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/bcryptjs@2.4.3/dist/bcrypt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#7C3AED;--primary-light:#A78BFA;--primary-dark:#5B21B6;
+  --success:#059669;--success-light:#D1FAE5;
+  --danger:#DC2626;--danger-light:#FEE2E2;
+  --warning:#D97706;--warning-light:#FEF3C7;
+  --gray-50:#F9FAFB;--gray-100:#F3F4F6;--gray-200:#E5E7EB;
+  --gray-300:#D1D5DB;--gray-400:#9CA3AF;--gray-500:#6B7280;
+  --gray-600:#4B5563;--gray-700:#374151;--gray-800:#1F2937;--gray-900:#111827;
+  --radius:12px;--radius-sm:8px;--radius-lg:16px;
+  --shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
+  --shadow-md:0 4px 6px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.06);
+  --shadow-lg:0 10px 25px rgba(0,0,0,.1),0 4px 10px rgba(0,0,0,.06);
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  font-family:'Noto Sans TC',-apple-system,BlinkMacSystemFont,sans-serif;
+  background:var(--gray-50);color:var(--gray-800);
+  min-height:100vh;line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ===== LAYOUT ===== */
+.app-container{max-width:480px;margin:0 auto;padding:16px;min-height:100vh}
+@media(min-width:768px){.app-container{max-width:720px;padding:24px}}
+@media(min-width:1024px){.app-container{max-width:960px;padding:32px}}
+
+.view{display:none}
+.view.active{display:block}
+
+/* ===== HEADER ===== */
+.app-header{
+  text-align:center;padding:24px 0 16px;
+  border-bottom:2px solid var(--gray-200);margin-bottom:20px;
+}
+.app-header .logo{
+  font-size:2rem;font-weight:900;color:var(--primary);
+  letter-spacing:-0.5px;
+}
+.app-header .tagline{
+  font-size:0.85rem;color:var(--gray-500);margin-top:2px;
+}
+.app-header .restaurant-name{
+  font-size:1.25rem;font-weight:700;color:var(--gray-700);
+  margin-top:8px;padding:4px 16px;
+  background:var(--primary-light);color:#fff;
+  border-radius:20px;display:inline-block;
+}
+
+/* ===== CARDS ===== */
+.card{
+  background:#fff;border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:20px;margin-bottom:16px;
+}
+.card-header{
+  font-size:1.1rem;font-weight:700;color:var(--gray-800);
+  margin-bottom:12px;padding-bottom:8px;
+  border-bottom:2px solid var(--gray-100);
+}
+.card-subtitle{font-size:0.8rem;color:var(--gray-500);margin-bottom:12px}
+
+/* ===== BUTTONS ===== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  gap:6px;padding:10px 20px;border:none;border-radius:var(--radius-sm);
+  font-family:inherit;font-size:0.95rem;font-weight:600;cursor:pointer;
+  transition:all .2s;white-space:nowrap;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-success{background:var(--success);color:#fff}
+.btn-success:hover{background:#047857}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{background:#B91C1C}
+.btn-outline{
+  background:transparent;color:var(--primary);
+  border:2px solid var(--primary);
+}
+.btn-outline:hover{background:var(--primary);color:#fff}
+.btn-ghost{background:transparent;color:var(--gray-600)}
+.btn-ghost:hover{background:var(--gray-100)}
+.btn-sm{padding:6px 12px;font-size:0.8rem}
+.btn-lg{padding:14px 28px;font-size:1.1rem}
+.btn-block{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* ===== FORMS ===== */
+.form-group{margin-bottom:14px}
+.form-label{
+  display:block;font-size:0.85rem;font-weight:600;
+  color:var(--gray-700);margin-bottom:4px;
+}
+.form-input,.form-select{
+  width:100%;padding:10px 14px;border:2px solid var(--gray-200);
+  border-radius:var(--radius-sm);font-family:inherit;font-size:0.95rem;
+  transition:border-color .2s;background:#fff;color:var(--gray-800);
+}
+.form-input:focus,.form-select:focus{
+  outline:none;border-color:var(--primary);
+  box-shadow:0 0 0 3px rgba(124,58,237,.1);
+}
+.form-input::placeholder{color:var(--gray-400)}
+.form-error{color:var(--danger);font-size:0.8rem;margin-top:2px;display:none}
+
+/* ===== DATE PICKER ===== */
+.date-picker{display:flex;gap:6px;overflow-x:auto;padding:4px 0;-webkit-overflow-scrolling:touch}
+.date-picker::-webkit-scrollbar{height:4px}
+.date-picker::-webkit-scrollbar-thumb{background:var(--gray-300);border-radius:2px}
+.date-btn{
+  flex-shrink:0;min-width:58px;padding:10px 6px;
+  border:2px solid var(--gray-200);border-radius:var(--radius-sm);
+  background:#fff;cursor:pointer;text-align:center;
+  font-family:inherit;transition:all .2s;
+}
+.date-btn:hover{border-color:var(--primary-light)}
+.date-btn.active{
+  border-color:var(--primary);background:var(--primary);color:#fff;
+}
+.date-btn .day{font-size:0.7rem;opacity:.7}
+.date-btn .date{font-size:1.1rem;font-weight:700}
+.date-btn .month{font-size:0.7rem;opacity:.7}
+.date-btn:disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
+
+/* ===== TIME SLOTS ===== */
+.time-slots{display:flex;gap:8px}
+.time-slot-btn{
+  flex:1;padding:14px 8px;border:2px solid var(--gray-200);
+  border-radius:var(--radius-sm);background:#fff;cursor:pointer;
+  text-align:center;font-family:inherit;transition:all .2s;
+}
+.time-slot-btn:hover{border-color:var(--primary-light)}
+.time-slot-btn.active{
+  border-color:var(--primary);background:var(--primary);color:#fff;
+}
+.time-slot-btn .slot-name{font-size:0.95rem;font-weight:600}
+.time-slot-btn .slot-time{font-size:0.7rem;opacity:.7;margin-top:2px}
+.time-slot-btn.full{
+  border-color:var(--danger);background:var(--danger-light);
+  color:var(--danger);cursor:not-allowed;
+}
+.time-slot-btn.full .slot-name{text-decoration:line-through}
+
+/* ===== GUEST COUNTER ===== */
+.guest-counter{
+  display:flex;align-items:center;justify-content:center;gap:16px;
+  padding:12px 0;
+}
+.guest-counter .count-btn{
+  width:44px;height:44px;border-radius:50%;border:2px solid var(--gray-300);
+  background:#fff;font-size:1.4rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;color:var(--gray-700);
+}
+.guest-counter .count-btn:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
+.guest-counter .count-btn:active{transform:scale(.9)}
+.guest-counter .count{
+  font-size:2rem;font-weight:700;color:var(--primary);min-width:50px;text-align:center;
+}
+
+/* ===== ADMIN NAV ===== */
+.admin-nav{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;flex-wrap:wrap;gap:8px;
+}
+.admin-nav .week-nav{display:flex;align-items:center;gap:8px}
+.admin-nav .week-label{font-weight:700;font-size:0.95rem;color:var(--gray-700)}
+.admin-tabs{display:flex;gap:0;margin-bottom:16px;border-bottom:2px solid var(--gray-200)}
+.admin-tab{
+  padding:10px 16px;border:none;background:transparent;
+  font-family:inherit;font-size:0.9rem;font-weight:600;
+  color:var(--gray-500);cursor:pointer;border-bottom:2px solid transparent;
+  margin-bottom:-2px;transition:all .2s;
+}
+.admin-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.admin-tab:hover{color:var(--primary)}
+
+/* ===== CALENDAR GRID ===== */
+.calendar-grid{
+  display:grid;grid-template-columns:70px repeat(7,1fr);
+  gap:1px;background:var(--gray-200);border-radius:var(--radius-sm);
+  overflow:hidden;font-size:0.8rem;
+}
+.calendar-grid .cell{
+  background:#fff;padding:8px 4px;text-align:center;min-height:50px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.calendar-grid .header-cell{
+  background:var(--gray-100);font-weight:700;color:var(--gray-600);
+  font-size:0.75rem;padding:8px 2px;
+}
+.calendar-grid .slot-label{
+  background:var(--gray-100);font-weight:600;color:var(--gray-600);
+  font-size:0.75rem;
+}
+.calendar-grid .book-count{
+  font-weight:700;font-size:0.85rem;
+}
+.calendar-grid .book-cap{font-size:0.65rem;color:var(--gray-500)}
+.calendar-grid .cell-ok{color:var(--success)}
+.calendar-grid .cell-warn{color:var(--warning)}
+.calendar-grid .cell-full{color:var(--danger)}
+.calendar-grid .cell-empty{color:var(--gray-400)}
+
+/* ===== RESERVATION LIST ===== */
+.reservation-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;border-radius:var(--radius-sm);
+  margin-bottom:6px;background:var(--gray-50);
+  border-left:4px solid var(--primary);gap:10px;flex-wrap:wrap;
+}
+.reservation-item.status-cancelled{border-left-color:var(--danger);opacity:.6;text-decoration:line-through}
+.reservation-item.status-waitlist{border-left-color:var(--warning)}
+.reservation-item .res-info{flex:1;min-width:0}
+.reservation-item .res-name{font-weight:600;font-size:0.9rem}
+.reservation-item .res-meta{font-size:0.75rem;color:var(--gray-500)}
+.reservation-item .res-actions{display:flex;gap:4px}
+.badge{
+  display:inline-block;padding:2px 8px;border-radius:10px;
+  font-size:0.7rem;font-weight:600;
+}
+.badge-confirmed{background:var(--success-light);color:var(--success)}
+.badge-cancelled{background:var(--danger-light);color:var(--danger)}
+.badge-waitlist{background:var(--warning-light);color:var(--warning)}
+
+/* ===== MODAL ===== */
+.modal-overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+  z-index:100;align-items:center;justify-content:center;padding:16px;
+}
+.modal-overlay.active{display:flex}
+.modal{
+  background:#fff;border-radius:var(--radius-lg);padding:24px;
+  max-width:420px;width:100%;max-height:90vh;overflow-y:auto;
+  box-shadow:var(--shadow-lg);animation:modalIn .3s ease;
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.modal-title{font-size:1.2rem;font-weight:700;margin-bottom:16px;text-align:center}
+.modal-close{
+  float:right;background:none;border:none;font-size:1.5rem;
+  cursor:pointer;color:var(--gray-500);padding:0;line-height:1;
+}
+
+/* ===== CONFIRMATION CARD ===== */
+.confirmation-card{text-align:center}
+.confirmation-card .check-icon{
+  width:64px;height:64px;border-radius:50%;
+  background:var(--success-light);color:var(--success);
+  display:flex;align-items:center;justify-content:center;
+  font-size:2rem;margin:0 auto 16px;
+}
+.confirmation-card .booking-details{
+  background:var(--gray-50);border-radius:var(--radius-sm);
+  padding:16px;margin:16px 0;text-align:left;
+}
+.confirmation-card .booking-details .detail-row{
+  display:flex;justify-content:space-between;padding:6px 0;
+  border-bottom:1px solid var(--gray-200);font-size:0.9rem;
+}
+.confirmation-card .booking-details .detail-row:last-child{border-bottom:none}
+.confirmation-card .booking-details .detail-label{color:var(--gray-500)}
+.confirmation-card .booking-details .detail-value{font-weight:600}
+#qrcode-container{display:flex;justify-content:center;margin:16px 0}
+#qrcode-container canvas{border-radius:var(--radius-sm)}
+
+/* ===== TOAST ===== */
+.toast-container{
+  position:fixed;top:20px;right:20px;z-index:200;
+  display:flex;flex-direction:column;gap:8px;
+}
+.toast{
+  padding:12px 20px;border-radius:var(--radius-sm);
+  color:#fff;font-weight:500;font-size:0.9rem;
+  box-shadow:var(--shadow-md);animation:toastIn .3s ease;
+  max-width:360px;
+}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+.toast-warning{background:var(--warning)}
+@keyframes toastIn{from{opacity:0;transform:translateX(50px)}to{opacity:1;transform:translateX(0)}}
+
+/* ===== STATS ===== */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat-card{
+  background:#fff;border-radius:var(--radius-sm);padding:16px;
+  text-align:center;box-shadow:var(--shadow);
+}
+.stat-card .stat-value{font-size:2rem;font-weight:900;color:var(--primary)}
+.stat-card .stat-label{font-size:0.8rem;color:var(--gray-500);margin-top:2px}
+
+/* ===== SETUP ===== */
+.setup-container{max-width:400px;margin:60px auto;text-align:center}
+
+/* ===== LINKS ===== */
+.bottom-links{text-align:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--gray-200)}
+.bottom-links a{font-size:0.85rem;color:var(--gray-500)}
+.bottom-links a:hover{color:var(--primary)}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:480px){
+  .app-header .logo{font-size:1.5rem}
+  .calendar-grid{grid-template-columns:50px repeat(7,1fr);font-size:0.7rem}
+  .calendar-grid .cell{padding:4px 1px;min-height:40px}
+  .time-slots{flex-direction:column}
+  .reservation-item{flex-direction:column;align-items:flex-start}
+  .reservation-item .res-actions{width:100%;justify-content:flex-end}
+}
+@media(min-width:768px){
+  .calendar-grid{font-size:0.85rem}
+  .calendar-grid .cell{min-height:60px;padding:10px 6px}
+}
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ==================== SETUP VIEW ==================== -->
+<div class="view" id="setup-view">
+  <div class="setup-container">
+    <div class="app-header">
+      <div class="logo">🍽️ TableBook</div>
+      <div class="tagline">一個連結，座位不重複</div>
+    </div>
+    <div class="card">
+      <div class="card-header">🎉 歡迎使用 TableBook</div>
+      <p style="color:var(--gray-500);font-size:0.9rem;margin-bottom:16px">
+        請設定您的餐廳資訊與管理密碼
+      </p>
+      <div class="form-group">
+        <label class="form-label">餐廳名稱</label>
+        <input type="text" class="form-input" id="setup-name" placeholder="例如：小王牛肉麵" maxlength="30">
+      </div>
+      <div class="form-group">
+        <label class="form-label">管理密碼</label>
+        <input type="password" class="form-input" id="setup-password" placeholder="請設定至少 4 位數密碼" minlength="4">
+      </div>
+      <div class="form-group">
+        <label class="form-label">確認密碼</label>
+        <input type="password" class="form-input" id="setup-password2" placeholder="再次輸入密碼">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" id="setup-submit">開始使用</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CUSTOMER VIEW ==================== -->
+<div class="view" id="customer-view">
+  <div class="app-container">
+    <div class="app-header">
+      <div class="logo">🍽️ TableBook</div>
+      <div class="tagline">一個連結，座位不重複</div>
+      <div class="restaurant-name" id="header-restaurant-name"></div>
+    </div>
+
+    <!-- Step 1: Date -->
+    <div class="card">
+      <div class="card-header">📅 選擇日期</div>
+      <div class="date-picker" id="date-picker"></div>
+    </div>
+
+    <!-- Step 2: Time Slot -->
+    <div class="card">
+      <div class="card-header">🕐 選擇時段</div>
+      <div class="time-slots" id="time-slots"></div>
+      <div class="card-subtitle" id="capacity-hint" style="margin-top:8px"></div>
+    </div>
+
+    <!-- Step 3: Guests -->
+    <div class="card">
+      <div class="card-header">👥 用餐人數</div>
+      <div class="guest-counter">
+        <button class="count-btn" id="guest-minus">−</button>
+        <span class="count" id="guest-count">2</span>
+        <button class="count-btn" id="guest-plus">+</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Info -->
+    <div class="card">
+      <div class="card-header">📝 訂位資訊</div>
+      <div class="form-group">
+        <label class="form-label">姓名</label>
+        <input type="text" class="form-input" id="cust-name" placeholder="請輸入姓名" maxlength="20">
+      </div>
+      <div class="form-group">
+        <label class="form-label">電話</label>
+        <input type="tel" class="form-input" id="cust-phone" placeholder="請輸入手機號碼" maxlength="15">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" id="booking-submit">確認訂位</button>
+    </div>
+
+    <!-- Bottom links -->
+    <div class="bottom-links">
+      <a href="#" id="link-check-booking">🔍 查詢訂位（電話末四碼）</a>
+      &nbsp;|&nbsp;
+      <a href="#" id="link-admin">🔐 管理後台</a>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ADMIN LOGIN VIEW ==================== -->
+<div class="view" id="admin-login-view">
+  <div class="app-container">
+    <div class="app-header">
+      <div class="logo">🔐 管理後台</div>
+    </div>
+    <div class="card" style="max-width:400px;margin:40px auto">
+      <div class="card-header">請輸入管理密碼</div>
+      <div class="form-group">
+        <label class="form-label">密碼</label>
+        <input type="password" class="form-input" id="admin-password" placeholder="請輸入密碼">
+        <div class="form-error" id="login-error">密碼錯誤，請重試</div>
+      </div>
+      <button class="btn btn-primary btn-block" id="admin-login-btn">登入</button>
+    </div>
+    <div class="bottom-links">
+      <a href="#" id="link-back-customer">← 返回顧客頁面</a>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ADMIN DASHBOARD VIEW ==================== -->
+<div class="view" id="admin-view">
+  <div class="app-container">
+    <div class="app-header">
+      <div class="logo">🍽️ TableBook 後台</div>
+      <div class="restaurant-name" id="admin-restaurant-name"></div>
+    </div>
+
+    <div class="admin-nav">
+      <div class="week-nav">
+        <button class="btn btn-ghost btn-sm" id="week-prev">←</button>
+        <span class="week-label" id="week-label"></span>
+        <button class="btn btn-ghost btn-sm" id="week-next">→</button>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-outline btn-sm" id="btn-capacity-settings">⚙️ 座位設定</button>
+        <button class="btn btn-ghost btn-sm" id="link-logout">登出</button>
+      </div>
+    </div>
+
+    <div class="admin-tabs">
+      <button class="admin-tab active" data-tab="calendar">📅 訂位一覽</button>
+      <button class="admin-tab" data-tab="stats">📊 統計分析</button>
+      <button class="admin-tab" data-tab="add">➕ 手動新增</button>
+    </div>
+
+    <!-- Tab: Calendar -->
+    <div class="admin-tab-content active" id="tab-calendar">
+      <div class="card">
+        <div class="calendar-grid" id="calendar-grid"></div>
+      </div>
+      <div class="card" id="selected-slot-card" style="display:none">
+        <div class="card-header" id="selected-slot-title"></div>
+        <div id="selected-slot-list"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Stats -->
+    <div class="admin-tab-content" id="tab-stats" style="display:none">
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">📉 各時段取消率</div>
+        <div id="cancel-stats"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Add -->
+    <div class="admin-tab-content" id="tab-add" style="display:none">
+      <div class="card">
+        <div class="card-header">➕ 手動新增訂位</div>
+        <div class="form-group">
+          <label class="form-label">日期</label>
+          <input type="date" class="form-input" id="admin-add-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">時段</label>
+          <select class="form-select" id="admin-add-slot">
+            <option value="lunch">午餐 (11:00-14:00)</option>
+            <option value="dinner">晚餐 (17:00-21:00)</option>
+            <option value="night">宵夜 (21:00-23:00)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">人數</label>
+          <input type="number" class="form-input" id="admin-add-guests" min="1" max="10" value="2">
+        </div>
+        <div class="form-group">
+          <label class="form-label">姓名</label>
+          <input type="text" class="form-input" id="admin-add-name" placeholder="顧客姓名">
+        </div>
+        <div class="form-group">
+          <label class="form-label">電話</label>
+          <input type="tel" class="form-input" id="admin-add-phone" placeholder="電話號碼">
+        </div>
+        <button class="btn btn-primary btn-block" id="admin-add-submit">新增訂位</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CONFIRMATION MODAL ==================== -->
+<div class="modal-overlay" id="confirmation-modal">
+  <div class="modal">
+    <button class="modal-close" id="modal-close">&times;</button>
+    <div class="confirmation-card">
+      <div class="check-icon">✓</div>
+      <div class="modal-title">🎉 訂位成功！</div>
+      <div class="booking-details" id="booking-details"></div>
+      <div id="qrcode-container"></div>
+      <p style="font-size:0.8rem;color:var(--gray-500);margin-bottom:12px">
+        請儲存此 QR Code，到店時出示即可
+      </p>
+      <button class="btn btn-primary btn-block" id="btn-save-qr">📱 儲存 QR Code 圖片</button>
+      <button class="btn btn-outline btn-block" style="margin-top:6px" id="btn-close-modal">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CHECK BOOKING MODAL ==================== -->
+<div class="modal-overlay" id="check-booking-modal">
+  <div class="modal">
+    <button class="modal-close" id="check-modal-close">&times;</button>
+    <div class="modal-title">🔍 查詢訂位</div>
+    <p style="font-size:0.85rem;color:var(--gray-500);margin-bottom:12px;text-align:center">
+      請輸入您訂位時填寫的電話號碼末四碼
+    </p>
+    <div class="form-group">
+      <input type="text" class="form-input" id="check-phone-last4" placeholder="電話末四碼" maxlength="4" pattern="[0-9]{4}" style="text-align:center;font-size:1.5rem;letter-spacing:8px">
+    </div>
+    <button class="btn btn-primary btn-block" id="check-booking-btn">查詢</button>
+    <div id="check-booking-results" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<!-- ==================== CAPACITY SETTINGS MODAL ==================== -->
+<div class="modal-overlay" id="capacity-modal">
+  <div class="modal">
+    <button class="modal-close" id="capacity-modal-close">&times;</button>
+    <div class="modal-title">⚙️ 每日座位數設定</div>
+    <p style="font-size:0.8rem;color:var(--gray-500);margin-bottom:12px;text-align:center">
+      設定每日各時段可預訂的座位數上限
+    </p>
+    <div class="form-group">
+      <label class="form-label">日期</label>
+      <input type="date" class="form-input" id="capacity-date">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px">
+      <div class="form-group">
+        <label class="form-label">午餐</label>
+        <input type="number" class="form-input" id="capacity-lunch" min="0" max="100" value="20">
+      </div>
+      <div class="form-group">
+        <label class="form-label">晚餐</label>
+        <input type="number" class="form-input" id="capacity-dinner" min="0" max="100" value="20">
+      </div>
+      <div class="form-group">
+        <label class="form-label">宵夜</label>
+        <input type="number" class="form-input" id="capacity-night" min="0" max="100" value="20">
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" id="capacity-save">儲存</button>
+    <div class="card-subtitle" style="margin-top:8px;text-align:center">
+      預設每時段 20 個座位。設為 0 表示該時段不開放訂位。
+    </div>
+  </div>
+</div>
+
+<script>
+// ====================== DATA LAYER ======================
+const STORAGE_KEY_RESERVATIONS = 'tablebook_reservations';
+const STORAGE_KEY_SETTINGS = 'tablebook_settings';
+
+function getReservations() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY_RESERVATIONS)) || []; }
+  catch(e) { return []; }
+}
+
+function saveReservations(data) {
+  localStorage.setItem(STORAGE_KEY_RESERVATIONS, JSON.stringify(data));
+}
+
+function getSettings() {
+  const defaults = {
+    admin_password: '',
+    restaurant_name: '我的小店',
+    daily_capacity: {} // { 'YYYY-MM-DD': { lunch: N, dinner: N, night: N } }
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS)) || {};
+    return { ...defaults, ...saved };
+  } catch(e) { return defaults; }
+}
+
+function saveSettings(data) {
+  localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(data));
+}
+
+function generateId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
+// ====================== HELPERS ======================
+const SLOT_LABELS = { lunch: '午餐', dinner: '晚餐', night: '宵夜' };
+const SLOT_TIMES = { lunch: '11:00-14:00', dinner: '17:00-21:00', night: '21:00-23:00' };
+const DAY_LABELS = ['日', '一', '二', '三', '四', '五', '六'];
+const DEFAULT_CAPACITY = { lunch: 20, dinner: 20, night: 20 };
+
+function formatDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function today() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function getCapacity(dateStr, slot) {
+  const settings = getSettings();
+  const cap = settings.daily_capacity[dateStr];
+  if (cap && typeof cap[slot] === 'number') return cap[slot];
+  return DEFAULT_CAPACITY[slot];
+}
+
+function countConfirmed(dateStr, slot) {
+  return getReservations().filter(r =>
+    r.date === dateStr && r.time_slot === slot && r.status === 'confirmed'
+  ).length;
+}
+
+function countWaitlist(dateStr, slot) {
+  return getReservations().filter(r =>
+    r.date === dateStr && r.time_slot === slot && r.status === 'waitlist'
+  ).length;
+}
+
+function getWeekRange(date) {
+  const d = new Date(date);
+  const day = d.getDay(); // 0=Sun
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  const monday = new Date(d);
+  monday.setDate(d.getDate() + diffToMon);
+  monday.setHours(0, 0, 0, 0);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  return { monday, sunday };
+}
+
+// ====================== TOAST ======================
+function showToast(msg, type) {
+  type = type || 'success';
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(50px)';
+    toast.style.transition = 'all .3s';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// ====================== VIEW NAVIGATION ======================
+function showView(viewId) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const view = document.getElementById(viewId);
+  if (view) view.classList.add('active');
+}
+
+// ====================== SETUP FLOW ======================
+function checkSetup() {
+  const settings = getSettings();
+  if (!settings.admin_password) {
+    showView('setup-view');
+    return false;
+  }
+  return true;
+}
+
+document.getElementById('setup-submit').addEventListener('click', async () => {
+  const name = document.getElementById('setup-name').value.trim();
+  const pw = document.getElementById('setup-password').value;
+  const pw2 = document.getElementById('setup-password2').value;
+
+  if (!name) { showToast('請輸入餐廳名稱', 'error'); return; }
+  if (!pw || pw.length < 4) { showToast('密碼至少需要 4 位數', 'error'); return; }
+  if (pw !== pw2) { showToast('兩次密碼輸入不一致', 'error'); return; }
+
+  const salt = dcodeIO.bcrypt.genSaltSync(10);
+  const hash = dcodeIO.bcrypt.hashSync(pw, salt);
+
+  const settings = getSettings();
+  settings.admin_password = hash;
+  settings.restaurant_name = name;
+  saveSettings(settings);
+
+  showToast('設定完成！歡迎使用 TableBook', 'success');
+  initApp();
+});
+
+// ====================== CUSTOMER VIEW ======================
+let selectedDate = formatDate(today());
+let selectedSlot = 'dinner';
+let guestCount = 2;
+
+function renderDatePicker() {
+  const container = document.getElementById('date-picker');
+  const t = today();
+  let html = '';
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(t);
+    d.setDate(t.getDate() + i);
+    const dateStr = formatDate(d);
+    const dayName = DAY_LABELS[d.getDay()];
+    const month = d.getMonth() + 1;
+    const dateNum = d.getDate();
+    const active = dateStr === selectedDate ? ' active' : '';
+    html += `
+      <button class="date-btn${active}" data-date="${dateStr}">
+        <div class="day">${i === 0 ? '今天' : i === 1 ? '明天' : dayName}</div>
+        <div class="date">${dateNum}</div>
+        <div class="month">${month}月</div>
+      </button>`;
+  }
+  container.innerHTML = html;
+
+  container.querySelectorAll('.date-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedDate = btn.dataset.date;
+      renderDatePicker();
+      renderTimeSlots();
+    });
+  });
+
+  // Scroll selected into view
+  const activeBtn = container.querySelector('.date-btn.active');
+  if (activeBtn) activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+}
+
+function renderTimeSlots() {
+  const container = document.getElementById('time-slots');
+  const hint = document.getElementById('capacity-hint');
+  const slots = ['lunch', 'dinner', 'night'];
+  let html = '';
+  slots.forEach(slot => {
+    const capacity = getCapacity(selectedDate, slot);
+    const confirmed = countConfirmed(selectedDate, slot);
+    const remaining = capacity - confirmed;
+    const isFull = remaining <= 0 && capacity > 0;
+    const isClosed = capacity === 0;
+    const active = selectedSlot === slot && !isFull && !isClosed ? ' active' : '';
+    const fullClass = (isFull || isClosed) ? ' full' : '';
+    const disabled = (isFull || isClosed) ? ' disabled' : '';
+    html += `
+      <button class="time-slot-btn${active}${fullClass}" data-slot="${slot}"${disabled}>
+        <div class="slot-name">${SLOT_LABELS[slot]}</div>
+        <div class="slot-time">${SLOT_TIMES[slot]}</div>
+        ${isClosed ? '<div style="font-size:0.65rem">不開放</div>' :
+          isFull ? '<div style="font-size:0.65rem">已額滿</div>' :
+          `<div style="font-size:0.65rem">剩餘 ${remaining} 位</div>`}
+      </button>`;
+  });
+  container.innerHTML = html;
+
+  container.querySelectorAll('.time-slot-btn:not(.full)').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedSlot = btn.dataset.slot;
+      renderTimeSlots();
+    });
+  });
+
+  const cap = getCapacity(selectedDate, selectedSlot);
+  const conf = countConfirmed(selectedDate, selectedSlot);
+  hint.textContent = `${SLOT_LABELS[selectedSlot]}：已訂 ${conf} / ${cap} 位`;
+}
+
+// Guest counter
+document.getElementById('guest-minus').addEventListener('click', () => {
+  if (guestCount > 1) { guestCount--; document.getElementById('guest-count').textContent = guestCount; }
+});
+document.getElementById('guest-plus').addEventListener('click', () => {
+  if (guestCount < 10) { guestCount++; document.getElementById('guest-count').textContent = guestCount; }
+});
+
+// Booking submit
+document.getElementById('booking-submit').addEventListener('click', () => {
+  const name = document.getElementById('cust-name').value.trim();
+  const phone = document.getElementById('cust-phone').value.trim();
+
+  if (!name) { showToast('請輸入姓名', 'error'); return; }
+  if (!phone) { showToast('請輸入電話號碼', 'error'); return; }
+  if (phone.length < 4) { showToast('請輸入有效的電話號碼', 'error'); return; }
+
+  const capacity = getCapacity(selectedDate, selectedSlot);
+  const confirmed = countConfirmed(selectedDate, selectedSlot);
+  const remaining = capacity - confirmed;
+
+  let status = 'confirmed';
+  if (capacity === 0) {
+    showToast('此時段不開放訂位', 'error'); return;
+  }
+  if (remaining <= 0) {
+    status = 'waitlist';
+  }
+
+  const reservation = {
+    id: generateId(),
+    name,
+    phone,
+    date: selectedDate,
+    time_slot: selectedSlot,
+    guests: guestCount,
+    status,
+    created_at: new Date().toISOString()
+  };
+
+  const reservations = getReservations();
+  reservations.push(reservation);
+  saveReservations(reservations);
+
+  if (status === 'waitlist') {
+    showToast('此時段已額滿，已為您加入候補名單', 'warning');
+  } else {
+    showConfirmation(reservation);
+  }
+
+  // Clear form
+  document.getElementById('cust-name').value = '';
+  document.getElementById('cust-phone').value = '';
+  renderTimeSlots();
+});
+
+function showConfirmation(reservation) {
+  const details = document.getElementById('booking-details');
+  details.innerHTML = `
+    <div class="detail-row"><span class="detail-label">訂位編號</span><span class="detail-value" style="font-size:0.75rem;word-break:break-all">${reservation.id.slice(0, 8)}</span></div>
+    <div class="detail-row"><span class="detail-label">姓名</span><span class="detail-value">${reservation.name}</span></div>
+    <div class="detail-row"><span class="detail-label">日期</span><span class="detail-value">${reservation.date}</span></div>
+    <div class="detail-row"><span class="detail-label">時段</span><span class="detail-value">${SLOT_LABELS[reservation.time_slot]}</span></div>
+    <div class="detail-row"><span class="detail-label">人數</span><span class="detail-value">${reservation.guests} 位</span></div>
+    <div class="detail-row"><span class="detail-label">狀態</span><span class="detail-value"><span class="badge badge-${reservation.status}">${reservation.status === 'confirmed' ? '已確認' : '候補中'}</span></span></div>
+  `;
+
+  // QR Code
+  const qrContainer = document.getElementById('qrcode-container');
+  qrContainer.innerHTML = '';
+  const qrData = JSON.stringify({
+    id: reservation.id,
+    name: reservation.name,
+    date: reservation.date,
+    time_slot: reservation.time_slot,
+    guests: reservation.guests
+  });
+  new QRCode(qrContainer, {
+    text: qrData,
+    width: 180,
+    height: 180,
+    colorDark: '#7C3AED',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+  document.getElementById('confirmation-modal').classList.add('active');
+}
+
+document.getElementById('modal-close').addEventListener('click', () => {
+  document.getElementById('confirmation-modal').classList.remove('active');
+});
+document.getElementById('btn-close-modal').addEventListener('click', () => {
+  document.getElementById('confirmation-modal').classList.remove('active');
+});
+
+// Save QR
+document.getElementById('btn-save-qr').addEventListener('click', () => {
+  const canvas = document.querySelector('#qrcode-container canvas');
+  if (!canvas) return;
+  const link = document.createElement('a');
+  link.download = `tablebook-qr-${Date.now()}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+  showToast('QR Code 已儲存！');
+});
+
+// Check booking
+document.getElementById('link-check-booking').addEventListener('click', (e) => {
+  e.preventDefault();
+  document.getElementById('check-phone-last4').value = '';
+  document.getElementById('check-booking-results').innerHTML = '';
+  document.getElementById('check-booking-modal').classList.add('active');
+});
+
+document.getElementById('check-modal-close').addEventListener('click', () => {
+  document.getElementById('check-booking-modal').classList.remove('active');
+});
+
+document.getElementById('check-booking-btn').addEventListener('click', () => {
+  const last4 = document.getElementById('check-phone-last4').value.trim();
+  if (!last4 || last4.length !== 4 || !/^\d{4}$/.test(last4)) {
+    showToast('請輸入4位數字', 'error'); return;
+  }
+  const reservations = getReservations().filter(r => r.phone.slice(-4) === last4);
+  const container = document.getElementById('check-booking-results');
+  if (reservations.length === 0) {
+    container.innerHTML = '<p style="text-align:center;color:var(--gray-500)">找不到相符的訂位記錄</p>';
+    return;
+  }
+  container.innerHTML = reservations.map(r => `
+    <div class="reservation-item status-${r.status}">
+      <div class="res-info">
+        <div class="res-name">${r.name} - ${r.guests}位</div>
+        <div class="res-meta">${r.date} ${SLOT_LABELS[r.time_slot]} | <span class="badge badge-${r.status}">${r.status === 'confirmed' ? '已確認' : r.status === 'cancelled' ? '已取消' : '候補中'}</span></div>
+      </div>
+    </div>
+  `).join('');
+});
+
+// ====================== ADMIN LOGIN ======================
+document.getElementById('admin-login-btn').addEventListener('click', () => {
+  const pw = document.getElementById('admin-password').value;
+  const settings = getSettings();
+  if (!settings.admin_password) {
+    showToast('請先完成初始設定', 'error'); return;
+  }
+  if (dcodeIO.bcrypt.compareSync(pw, settings.admin_password)) {
+    document.getElementById('admin-password').value = '';
+    document.getElementById('login-error').style.display = 'none';
+    showAdminDashboard();
+  } else {
+    document.getElementById('login-error').style.display = 'block';
+    showToast('密碼錯誤', 'error');
+  }
+});
+
+// Enter key for login
+document.getElementById('admin-password').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('admin-login-btn').click();
+});
+
+// ====================== ADMIN DASHBOARD ======================
+let adminWeekStart = null;
+
+function showAdminDashboard() {
+  showView('admin-view');
+  document.getElementById('admin-restaurant-name').textContent = getSettings().restaurant_name;
+  if (!adminWeekStart) {
+    const range = getWeekRange(today());
+    adminWeekStart = range.monday;
+  }
+  renderAdminCalendar();
+  renderAdminTabs();
+  switchAdminTab('calendar');
+}
+
+function renderAdminCalendar() {
+  const range = getWeekRange(adminWeekStart);
+  const monday = range.monday;
+  const sunday = range.sunday;
+
+  document.getElementById('week-label').textContent =
+    `${formatDate(monday)} ~ ${formatDate(sunday)}`;
+
+  // Build grid
+  const grid = document.getElementById('calendar-grid');
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    days.push(d);
+  }
+
+  let html = '<div class="cell header-cell">時段</div>';
+  days.forEach(d => {
+    const dateStr = formatDate(d);
+    const dayName = DAY_LABELS[d.getDay()];
+    const isToday = dateStr === formatDate(today());
+    html += `<div class="cell header-cell" style="${isToday ? 'background:#EDE9FE;color:var(--primary);font-weight:900' : ''}">${dayName}<br>${d.getMonth()+1}/${d.getDate()}</div>`;
+  });
+
+  ['lunch', 'dinner', 'night'].forEach(slot => {
+    html += `<div class="cell slot-label">${SLOT_LABELS[slot]}</div>`;
+    days.forEach(d => {
+      const dateStr = formatDate(d);
+      const cap = getCapacity(dateStr, slot);
+      const conf = countConfirmed(dateStr, slot);
+      const wl = countWaitlist(dateStr, slot);
+      let cls = 'cell-empty';
+      if (conf > 0) {
+        const ratio = conf / cap;
+        if (ratio >= 1) cls = 'cell-full';
+        else if (ratio >= 0.7) cls = 'cell-warn';
+        else cls = 'cell-ok';
+      }
+      const cellDateStr = dateStr;
+      const cellSlot = slot;
+      html += `<div class="cell ${cls}" style="cursor:pointer" data-date="${cellDateStr}" data-slot="${cellSlot}">
+        <div class="book-count">${conf}${wl > 0 ? '+' + wl : ''}</div>
+        <div class="book-cap">/ ${cap}</div>
+      </div>`;
+    });
+  });
+
+  grid.innerHTML = html;
+
+  // Click handlers
+  grid.querySelectorAll('.cell[data-date]').forEach(cell => {
+    cell.addEventListener('click', () => {
+      const dateStr = cell.dataset.date;
+      const slot = cell.dataset.slot;
+      showSlotDetails(dateStr, slot);
+    });
+  });
+}
+
+function showSlotDetails(dateStr, slot) {
+  const reservations = getReservations().filter(r => r.date === dateStr && r.time_slot === slot);
+  const card = document.getElementById('selected-slot-card');
+  const title = document.getElementById('selected-slot-title');
+  const list = document.getElementById('selected-slot-list');
+
+  title.textContent = `${dateStr} ${SLOT_LABELS[slot]} — ${reservations.length} 筆訂位`;
+  card.style.display = 'block';
+
+  if (reservations.length === 0) {
+    list.innerHTML = '<p style="color:var(--gray-500);text-align:center;padding:12px">尚無訂位</p>';
+    return;
+  }
+
+  list.innerHTML = reservations.map(r => `
+    <div class="reservation-item status-${r.status}">
+      <div class="res-info">
+        <div class="res-name">${r.name} · ${r.guests}位 · ${r.phone}</div>
+        <div class="res-meta">訂位編號: ${r.id.slice(0,8)} | ${new Date(r.created_at).toLocaleString('zh-TW')}</div>
+      </div>
+      <div class="res-actions">
+        <span class="badge badge-${r.status}">${r.status === 'confirmed' ? '已確認' : r.status === 'cancelled' ? '已取消' : '候補'}</span>
+        ${r.status !== 'cancelled' ? `<button class="btn btn-sm btn-outline btn-cancel-res" data-id="${r.id}">取消</button>` : ''}
+        ${r.status === 'cancelled' ? `<button class="btn btn-sm btn-ghost btn-restore-res" data-id="${r.id}">恢復</button>` : ''}
+        ${r.status === 'waitlist' ? `<button class="btn btn-sm btn-success btn-confirm-res" data-id="${r.id}">確認</button>` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  // Cancel button
+  list.querySelectorAll('.btn-cancel-res').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const all = getReservations();
+      const idx = all.findIndex(r => r.id === id);
+      if (idx !== -1) {
+        all[idx].status = 'cancelled';
+        saveReservations(all);
+        showToast('訂位已取消', 'warning');
+        showSlotDetails(dateStr, slot);
+        renderAdminCalendar();
+      }
+    });
+  });
+
+  // Restore button
+  list.querySelectorAll('.btn-restore-res').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const all = getReservations();
+      const idx = all.findIndex(r => r.id === id);
+      if (idx !== -1) {
+        all[idx].status = 'confirmed';
+        saveReservations(all);
+        showToast('訂位已恢復', 'success');
+        showSlotDetails(dateStr, slot);
+        renderAdminCalendar();
+      }
+    });
+  });
+
+  // Confirm waitlist
+  list.querySelectorAll('.btn-confirm-res').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const all = getReservations();
+      const idx = all.findIndex(r => r.id === id);
+      if (idx !== -1) {
+        all[idx].status = 'confirmed';
+        saveReservations(all);
+        showToast('候補已轉為確認訂位', 'success');
+        showSlotDetails(dateStr, slot);
+        renderAdminCalendar();
+      }
+    });
+  });
+}
+
+// Week navigation
+document.getElementById('week-prev').addEventListener('click', () => {
+  adminWeekStart.setDate(adminWeekStart.getDate() - 7);
+  renderAdminCalendar();
+  document.getElementById('selected-slot-card').style.display = 'none';
+});
+document.getElementById('week-next').addEventListener('click', () => {
+  adminWeekStart.setDate(adminWeekStart.getDate() + 7);
+  renderAdminCalendar();
+  document.getElementById('selected-slot-card').style.display = 'none';
+});
+
+// ====================== ADMIN TABS ======================
+function switchAdminTab(tabName) {
+  document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.admin-tab[data-tab="${tabName}"]`)?.classList.add('active');
+
+  document.querySelectorAll('.admin-tab-content').forEach(c => c.style.display = 'none');
+  const content = document.getElementById(`tab-${tabName}`);
+  if (content) content.style.display = 'block';
+
+  if (tabName === 'calendar') {
+    renderAdminCalendar();
+    document.getElementById('selected-slot-card').style.display = 'none';
+  }
+  if (tabName === 'stats') renderStats();
+}
+
+function renderAdminTabs() {
+  document.querySelectorAll('.admin-tab').forEach(tab => {
+    tab.addEventListener('click', () => switchAdminTab(tab.dataset.tab));
+  });
+}
+
+// ====================== STATS ======================
+function renderStats() {
+  const reservations = getReservations();
+  const total = reservations.length;
+  const confirmed = reservations.filter(r => r.status === 'confirmed').length;
+  const cancelled = reservations.filter(r => r.status === 'cancelled').length;
+  const waitlist = reservations.filter(r => r.status === 'waitlist').length;
+  const cancelRate = total > 0 ? ((cancelled / total) * 100).toFixed(1) : '0.0';
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-value">${total}</div>
+      <div class="stat-label">總訂位數</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color:var(--success)">${confirmed}</div>
+      <div class="stat-label">已確認</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color:var(--danger)">${cancelled}</div>
+      <div class="stat-label">已取消</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color:var(--warning)">${waitlist}</div>
+      <div class="stat-label">候補中</div>
+    </div>
+  `;
+
+  // Cancel rate by slot
+  const slots = ['lunch', 'dinner', 'night'];
+  let cancelHtml = '';
+  slots.forEach(slot => {
+    const slotRes = reservations.filter(r => r.time_slot === slot);
+    const slotCancelled = slotRes.filter(r => r.status === 'cancelled').length;
+    const rate = slotRes.length > 0 ? ((slotCancelled / slotRes.length) * 100).toFixed(1) : '0.0';
+    const barWidth = Math.min(parseFloat(rate), 100);
+    const barColor = rate > 30 ? 'var(--danger)' : rate > 15 ? 'var(--warning)' : 'var(--success)';
+    cancelHtml += `
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <span style="width:50px;font-weight:600;font-size:0.85rem">${SLOT_LABELS[slot]}</span>
+        <div style="flex:1;background:var(--gray-100);border-radius:4px;height:24px;overflow:hidden">
+          <div style="width:${barWidth}%;height:100%;background:${barColor};border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:0.7rem;color:#fff;font-weight:600;min-width:${rate > 0 ? '30px' : '0'}">${rate > 0 ? rate + '%' : ''}</div>
+        </div>
+        <span style="font-size:0.8rem;color:var(--gray-500);width:60px;text-align:right">${slotCancelled}/${slotRes.length}</span>
+      </div>`;
+  });
+  document.getElementById('cancel-stats').innerHTML = cancelHtml || '<p style="color:var(--gray-500);text-align:center">尚無資料</p>';
+}
+
+// ====================== MANUAL ADD ======================
+document.getElementById('admin-add-date').value = formatDate(today());
+
+document.getElementById('admin-add-submit').addEventListener('click', () => {
+  const date = document.getElementById('admin-add-date').value;
+  const slot = document.getElementById('admin-add-slot').value;
+  const guests = parseInt(document.getElementById('admin-add-guests').value) || 2;
+  const name = document.getElementById('admin-add-name').value.trim();
+  const phone = document.getElementById('admin-add-phone').value.trim();
+
+  if (!date) { showToast('請選擇日期', 'error'); return; }
+  if (!name) { showToast('請輸入姓名', 'error'); return; }
+  if (!phone) { showToast('請輸入電話', 'error'); return; }
+  if (guests < 1 || guests > 10) { showToast('人數須在 1-10 之間', 'error'); return; }
+
+  const reservation = {
+    id: generateId(),
+    name,
+    phone,
+    date,
+    time_slot: slot,
+    guests,
+    status: 'confirmed',
+    created_at: new Date().toISOString()
+  };
+
+  const reservations = getReservations();
+  reservations.push(reservation);
+  saveReservations(reservations);
+
+  showToast('訂位已新增！', 'success');
+  document.getElementById('admin-add-name').value = '';
+  document.getElementById('admin-add-phone').value = '';
+  document.getElementById('admin-add-guests').value = '2';
+  renderAdminCalendar();
+});
+
+// ====================== CAPACITY SETTINGS ======================
+document.getElementById('btn-capacity-settings').addEventListener('click', () => {
+  const todayStr = formatDate(today());
+  document.getElementById('capacity-date').value = todayStr;
+  const cap = getSettings().daily_capacity[todayStr] || DEFAULT_CAPACITY;
+  document.getElementById('capacity-lunch').value = cap.lunch;
+  document.getElementById('capacity-dinner').value = cap.dinner;
+  document.getElementById('capacity-night').value = cap.night;
+  document.getElementById('capacity-modal').classList.add('active');
+});
+
+document.getElementById('capacity-modal-close').addEventListener('click', () => {
+  document.getElementById('capacity-modal').classList.remove('active');
+});
+
+document.getElementById('capacity-save').addEventListener('click', () => {
+  const date = document.getElementById('capacity-date').value;
+  const lunch = parseInt(document.getElementById('capacity-lunch').value) || 0;
+  const dinner = parseInt(document.getElementById('capacity-dinner').value) || 0;
+  const night = parseInt(document.getElementById('capacity-night').value) || 0;
+
+  if (!date) { showToast('請選擇日期', 'error'); return; }
+
+  const settings = getSettings();
+  if (!settings.daily_capacity) settings.daily_capacity = {};
+  settings.daily_capacity[date] = { lunch, dinner, night };
+  saveSettings(settings);
+
+  showToast(`${date} 座位數已更新`, 'success');
+  document.getElementById('capacity-modal').classList.remove('active');
+  renderAdminCalendar();
+  if (document.getElementById('customer-view').classList.contains('active')) {
+    renderTimeSlots();
+  }
+});
+
+// ====================== NAVIGATION LINKS ======================
+document.getElementById('link-admin').addEventListener('click', (e) => {
+  e.preventDefault();
+  document.getElementById('admin-password').value = '';
+  document.getElementById('login-error').style.display = 'none';
+  showView('admin-login-view');
+});
+
+document.getElementById('link-back-customer').addEventListener('click', (e) => {
+  e.preventDefault();
+  initCustomerView();
+});
+
+document.getElementById('link-logout').addEventListener('click', (e) => {
+  e.preventDefault();
+  adminWeekStart = null;
+  initCustomerView();
+});
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('active');
+  });
+});
+
+// ====================== INIT ======================
+function initCustomerView() {
+  showView('customer-view');
+  document.getElementById('header-restaurant-name').textContent = getSettings().restaurant_name;
+  selectedDate = formatDate(today());
+  selectedSlot = 'dinner';
+  guestCount = 2;
+  document.getElementById('guest-count').textContent = guestCount;
+  document.getElementById('cust-name').value = '';
+  document.getElementById('cust-phone').value = '';
+  renderDatePicker();
+  renderTimeSlots();
+}
+
+function initApp() {
+  if (!checkSetup()) return; // Will show setup view
+
+  // If admin_password exists, go to customer view
+  initCustomerView();
+}
+
+// Start
+initApp();
+
+// Also setup admin tabs
+renderAdminTabs();
+</script>
+
+</body>
+</html>
