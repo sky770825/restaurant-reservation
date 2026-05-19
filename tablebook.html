@@ -658,6 +658,10 @@ a:hover{text-decoration:underline}
         <div class="card-header">📉 各時段取消率</div>
         <div id="cancel-stats"></div>
       </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">📊 每週取消率</div>
+        <div id="weekly-cancel-stats"></div>
+      </div>
     </div>
 
     <!-- Tab: Add -->
@@ -708,6 +712,7 @@ a:hover{text-decoration:underline}
       </p>
       <button class="btn btn-primary btn-block" id="btn-save-qr">📱 儲存 QR Code 圖片</button>
       <button class="btn btn-line btn-block" id="btn-share-line" style="margin-top:6px;background:#06C755;color:#fff;border:none;">💬 分享到 LINE</button>
+      <button class="btn btn-primary btn-block" id="btn-gcal" style="margin-top:6px;background:#4285F4;color:#fff;border:none;">📅 加入 Google Calendar</button>
       <button class="btn btn-outline btn-block" style="margin-top:6px" id="btn-close-modal">關閉</button>
     </div>
   </div>
@@ -1101,6 +1106,21 @@ document.getElementById('btn-share-line').addEventListener('click', () => {
   window.open(url, '_blank');
 });
 
+// Google Calendar Export
+document.getElementById('btn-gcal').addEventListener('click', () => {
+  const r = lastConfirmedReservation;
+  if (!r) return;
+  const slotTimes = { lunch: 'T12:00', dinner: 'T18:00', night: 'T21:00' };
+  const endTimes = { lunch: 'T13:00', dinner: 'T19:00', night: 'T22:00' };
+  const dateStr = r.date.replace(/-/g, '');
+  const start = dateStr + slotTimes[r.time_slot] + '00';
+  const end = dateStr + endTimes[r.time_slot] + '00';
+  const title = encodeURIComponent(`${getSettings().restaurant_name} 訂位 - ${r.name} ${r.guests}位`);
+  const details = encodeURIComponent(`姓名：${r.name}\n電話：${r.phone}\n人數：${r.guests}\n時段：${SLOT_LABELS[r.time_slot]}`);
+  const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${start}/${end}&details=${details}`;
+  window.open(url, '_blank');
+});
+
 // Check booking
 document.getElementById('link-check-booking').addEventListener('click', (e) => {
   e.preventDefault();
@@ -1391,6 +1411,45 @@ function renderStats() {
       </div>`;
   });
   document.getElementById('cancel-stats').innerHTML = cancelHtml || '<p style="color:var(--gray-500);text-align:center">尚無資料</p>';
+
+  // Weekly cancel rate chart
+  const now = new Date();
+  const weekData = [];
+  for (let w = 3; w >= 0; w--) {
+    const weekStart = new Date(now);
+    weekStart.setDate(now.getDate() - now.getDay() - w * 7);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 6);
+    const ws = weekStart.toISOString().slice(0, 10);
+    const we = weekEnd.toISOString().slice(0, 10);
+    const weekRes = reservations.filter(r => r.date >= ws && r.date <= we);
+    const total = weekRes.length;
+    const cancelled = weekRes.filter(r => r.status === 'cancelled').length;
+    const rate = total > 0 ? (cancelled / total * 100) : 0;
+    const label = `${weekStart.getMonth()+1}/${weekStart.getDate()}～${weekEnd.getMonth()+1}/${weekEnd.getDate()}`;
+    weekData.push({ label, rate, total, cancelled });
+  }
+  const maxRate = Math.max(...weekData.map(d => d.rate), 1);
+  let weeklyHtml = '<div style="display:flex;align-items:flex-end;gap:12px;height:120px;padding:8px 0">';
+  weekData.forEach(d => {
+    const barH = d.total > 0 ? Math.max((d.rate / maxRate) * 90, d.rate > 0 ? 4 : 0) : 0;
+    const color = d.rate > 30 ? 'var(--danger)' : d.rate > 15 ? 'var(--warning)' : d.rate > 0 ? 'var(--success)' : 'var(--gray-200)';
+    weeklyHtml += `<div style="flex:1;display:flex;flex-direction:column;align-items:center;height:100%">
+      <div style="flex:1;display:flex;align-items:flex-end;width:100%">
+        <div style="width:100%;height:${barH}px;background:${color};border-radius:4px 4px 0 0;transition:height 0.3s"></div>
+      </div>
+      <div style="font-size:0.65rem;color:var(--gray-500);margin-top:4px;text-align:center;line-height:1.2">${d.label}</div>
+      <div style="font-size:0.7rem;font-weight:700;color:${color}">${d.total > 0 ? d.rate.toFixed(0) + '%' : '無'}</div>
+      <div style="font-size:0.6rem;color:var(--gray-400)">${d.cancelled}/${d.total}</div>
+    </div>`;
+  });
+  weeklyHtml += '</div>';
+  weeklyHtml += '<div style="display:flex;gap:16px;margin-top:8px;font-size:0.7rem;justify-content:center">';
+  weeklyHtml += '<span style="color:var(--success)">■ &lt;15%</span>';
+  weeklyHtml += '<span style="color:var(--warning)">■ 15-30%</span>';
+  weeklyHtml += '<span style="color:var(--danger)">■ &gt;30%</span>';
+  weeklyHtml += '</div>';
+  document.getElementById('weekly-cancel-stats').innerHTML = weeklyHtml;
 }
 
 // ====================== MANUAL ADD ======================
